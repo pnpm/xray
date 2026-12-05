@@ -195,3 +195,11 @@ fn reads_projects_from_a_format_13_lockfile_with_crlf_line_endings() {
     let root = format_13_workspace(&lockfile);
     assert_eq!(projects(root.path()).unwrap(), expected_format_13_projects(root.path()));
 }
+
+#[test]
+fn reads_importers_from_a_single_document_that_opens_with_a_marker() {
+    let root = format_13_workspace(
+        "---\nlockfileVersion: '9.0'\nimporters:\n  .: {}\n  packages/app: {}\n  tools/script: {}\n",
+    );
+    assert_eq!(projects(root.path()).unwrap(), expected_format_13_projects(root.path()));
+}
