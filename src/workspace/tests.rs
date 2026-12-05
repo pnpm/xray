@@ -113,3 +113,53 @@ fn lockfile_importers_suffice_when_the_workspace_has_no_package_patterns() {
         ],
     );
 }
+
+/// The layout the fixture lockfiles describe, with an `unrelated` package that
+/// only a `**` scan would find.
+fn format_13_workspace(lockfile: &str) -> tempfile::TempDir {
+    let root = tempfile::tempdir().unwrap();
+    for directory in ["packages/app", "tools/script", "unrelated"] {
+        let path = root.path().join(directory);
+        std::fs::create_dir_all(&path).unwrap();
+        std::fs::write(path.join("package.json"), "{}").unwrap();
+    }
+    std::fs::write(root.path().join("package.json"), "{}").unwrap();
+    std::fs::write(root.path().join("pnpm-lock.yaml"), lockfile).unwrap();
+    std::fs::write(root.path().join("pnpm-workspace.yaml"), "lockfile:\n  format: v13\n").unwrap();
+    root
+}
+
+fn expected_format_13_projects(root: &std::path::Path) -> Vec<std::path::PathBuf> {
+    ["", "packages/app", "tools/script"]
+        .into_iter()
+        .map(|directory| root.join(directory).canonicalize().unwrap())
+        .collect()
+}
+
+#[test]
+fn reads_projects_from_a_format_13_lockfile() {
+    let root = format_13_workspace(include_str!("fixtures/format-13.yaml"));
+    assert_eq!(projects(root.path()).unwrap(), expected_format_13_projects(root.path()));
+}
+
+#[test]
+fn reads_projects_from_the_main_document_after_a_boot_document() {
+    let root = format_13_workspace(include_str!("fixtures/format-13-with-boot-document.yaml"));
+    assert_eq!(projects(root.path()).unwrap(), expected_format_13_projects(root.path()));
+}
+
+#[test]
+fn reads_importers_from_the_main_document_after_a_boot_document() {
+    let root = format_13_workspace(
+        "---\nlockfileVersion: '9.0'\nimporters:\n  .:\n    configDependencies: {}\n\
+         ---\nlockfileVersion: '9.0'\nimporters:\n  .: {}\n  packages/app: {}\n  tools/script: {}\n",
+    );
+    assert_eq!(projects(root.path()).unwrap(), expected_format_13_projects(root.path()));
+}
+
+#[test]
+fn reads_projects_from_a_format_13_lockfile_with_crlf_line_endings() {
+    let lockfile = include_str!("fixtures/format-13-with-boot-document.yaml").replace('\n', "\r\n");
+    let root = format_13_workspace(&lockfile);
+    assert_eq!(projects(root.path()).unwrap(), expected_format_13_projects(root.path()));
+}

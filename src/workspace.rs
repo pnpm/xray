@@ -22,9 +22,7 @@ pub fn projects(root: &Path) -> Result<Vec<PathBuf>> {
             .with_context(|| format!("reading {}", lockfile.display()))?;
         let documents = YamlLoader::load_from_str(&raw)
             .with_context(|| format!("parsing {}", lockfile.display()))?;
-        if let Some(importers) =
-            documents.first().and_then(|document| document["importers"].as_hash())
-        {
+        if let Some(importers) = lockfile_projects(&raw, &documents) {
             listed_importers = true;
             for importer in importers.keys().filter_map(Yaml::as_str) {
                 if let Ok(project) = root.join(importer).canonicalize() {
@@ -89,6 +87,20 @@ pub fn projects(root: &Path) -> Result<Vec<PathBuf>> {
         }
     }
     Ok(projects.into_iter().collect())
+}
+
+/// The project entries of the main lockfile document: `importers` in lockfile
+/// 9.0, `projects` in format 13.
+///
+/// A file that opens with `---` starts with the document that pins pnpm and its
+/// config dependencies, and the main document follows it, as pnpm reads it.
+fn lockfile_projects<'a>(raw: &str, documents: &'a [Yaml]) -> Option<&'a yaml_rust2::yaml::Hash> {
+    let raw = raw.strip_prefix('\u{feff}').unwrap_or(raw);
+    let has_boot_document = raw
+        .strip_prefix("---")
+        .is_some_and(|rest| rest.starts_with('\n') || rest.starts_with("\r\n"));
+    let main = documents.get(usize::from(has_boot_document))?;
+    main["projects"].as_hash().or_else(|| main["importers"].as_hash())
 }
 
 #[cfg(test)]
