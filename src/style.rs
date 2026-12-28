@@ -30,25 +30,32 @@ pub fn parse(path: &Path, source: &str) -> Result<Vec<StyleReference>, String> {
         Some("less") => Syntax::Less,
         _ => return Err("unsupported stylesheet extension".into()),
     };
-    match parse_source(source, syntax) {
+    match parse_source(source, syntax, false) {
         Ok(references) => Ok(references),
         Err(original_error) if syntax == Syntax::Css => {
             let normalized = normalize_ie_star_properties(source);
             if normalized == source {
                 Err(original_error)
             } else {
-                parse_source(&normalized, syntax).map_err(|_| original_error)
+                parse_source(&normalized, syntax, false).map_err(|_| original_error)
             }
+        }
+        // Read as tokens, a custom property value fails to parse when a string in
+        // it contains interpolation. Reading every value as a declaration value
+        // instead would reject valid ones, such as `--x: a:b`.
+        Err(original_error) if syntax == Syntax::Scss => {
+            parse_source(source, syntax, true).map_err(|_| original_error)
         }
         Err(error) => Err(error),
     }
 }
 
-fn parse_source(source: &str, syntax: Syntax) -> Result<Vec<StyleReference>, String> {
-    // Read as tokens, the default, a custom property value fails to parse when a
-    // string in it contains interpolation.
-    let options =
-        ParserOptions { try_parsing_value_in_custom_property: true, ..Default::default() };
+fn parse_source(
+    source: &str,
+    syntax: Syntax,
+    try_parsing_value_in_custom_property: bool,
+) -> Result<Vec<StyleReference>, String> {
+    let options = ParserOptions { try_parsing_value_in_custom_property, ..Default::default() };
     let mut parser = ParserBuilder::new(source).syntax(syntax).options(options).build();
     let ast = parser.parse::<Stylesheet>().map_err(|err| format!("{err:?}"))?;
     if !parser.recoverable_errors().is_empty() {

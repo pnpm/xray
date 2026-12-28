@@ -119,3 +119,14 @@ fn custom_property_values_do_not_hide_later_imports() {
         assert_eq!(specifiers("test.scss", &source), ["real-package"], "{declaration}");
     }
 }
+
+/// Valid custom property values that are not valid values of other properties.
+#[test]
+fn custom_property_values_may_be_arbitrary_tokens() {
+    for name in ["test.css", "test.scss", "test.less"] {
+        for value in ["a:b", "(a)"] {
+            let source = format!("a {{ --x: {value}; }} @import 'real-package/base';");
+            assert_eq!(specifiers(name, &source), ["real-package/base"], "{name} {value}");
+        }
+    }
+}
