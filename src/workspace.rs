@@ -92,10 +92,12 @@ pub fn projects(root: &Path) -> Result<Vec<PathBuf>> {
 /// The project entries of the main lockfile document: `importers` in lockfile
 /// 9.0, `projects` in format 13.
 ///
-/// The main document is the last one. A lockfile that pins pnpm opens with a
-/// boot document for it, which lists only the root.
+/// The main document is the last one with content. A lockfile that pins pnpm
+/// opens with a boot document for it, which lists only the root. When there is no
+/// main document to write, pnpm still closes the boot document with a separator,
+/// which parses as an empty document.
 fn lockfile_projects(documents: &[Yaml]) -> Option<&yaml_rust2::yaml::Hash> {
-    let main = documents.last()?;
+    let main = documents.iter().rfind(|document| !document.is_null())?;
     main["importers"].as_hash().or_else(|| main["projects"].as_hash())
 }
 

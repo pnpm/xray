@@ -203,3 +203,18 @@ fn reads_importers_from_a_single_document_that_opens_with_a_marker() {
     );
     assert_eq!(projects(root.path()).unwrap(), expected_format_13_projects(root.path()));
 }
+
+/// pnpm closes the boot document with a separator even when it has no main
+/// document to write after it.
+#[test]
+fn does_not_scan_for_packages_when_the_main_document_is_empty() {
+    let boot = "---\nlockfileVersion: '9.0'\nimporters:\n  .:\n    configDependencies: {}\n";
+    for lockfile in [boot.to_string(), format!("{boot}\n---"), format!("{boot}\n---\n")] {
+        let root = format_13_workspace(&lockfile);
+        assert_eq!(
+            projects(root.path()).unwrap(),
+            vec![root.path().canonicalize().unwrap()],
+            "{lockfile:?}",
+        );
+    }
+}
