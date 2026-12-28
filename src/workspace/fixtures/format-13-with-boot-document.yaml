@@ -1,0 +1,48 @@
+---
+lockfileVersion: '9.0'
+
+importers:
+
+  .:
+    configDependencies: {}
+    packageManagerDependencies:
+      pnpm:
+        specifier: 12.27.0
+        version: 12.27.0
+
+packages:
+
+  pnpm@12.27.0:
+    resolution: {integrity: sha512-AAAA}
+
+snapshots:
+
+  pnpm@12.27.0: {}
+
+---
+{
+	"lockfileVersion": "13.0",
+
+	"settings": {
+		"autoDedupe": false,
+		"autoInstallPeers": true,
+		"dedupeInjectedDeps": true,
+		"dedupePeerDependents": true,
+		"excludeLinksFromLockfile": false,
+		"linkWorkspacePackages": false,
+	},
+
+	"projects": {
+		".": {},
+
+		"packages/app": {
+			"dependencies": {
+				"script": "workspace:*",
+			},
+		},
+
+		"tools/script": {
+			"name": "script",
+		},
+	},
+}
