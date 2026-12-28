@@ -105,3 +105,28 @@ fn parses_interpolated_custom_property_without_losing_imports() {
     assert_eq!(refs[1].offset, source.find("'other-package'").unwrap());
     assert!(parse(Path::new("test.scss"), r##"a { --x: "#{oops(}"; } @use ;"##).is_err());
 }
+
+#[test]
+fn custom_property_values_do_not_hide_later_imports() {
+    for declaration in [
+        r#"--x: "p#{$a}q";"#,
+        "--x: #{$a};",
+        r#"--#{$p}y: "p#{$a}q";"#,
+        r#"--x: [1, {"a": 2}];"#,
+        "--x:; --y: ;",
+    ] {
+        let source = format!("a {{ {declaration} }} @use 'real-package';");
+        assert_eq!(specifiers("test.scss", &source), ["real-package"], "{declaration}");
+    }
+}
+
+/// Valid custom property values that are not valid values of other properties.
+#[test]
+fn custom_property_values_may_be_arbitrary_tokens() {
+    for name in ["test.css", "test.scss", "test.less"] {
+        for value in ["a:b", "(a)"] {
+            let source = format!("a {{ --x: {value}; }} @import 'real-package/base';");
+            assert_eq!(specifiers(name, &source), ["real-package/base"], "{name} {value}");
+        }
+    }
+}
